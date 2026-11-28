@@ -1,6 +1,6 @@
 # mymllib
 
-[![CI](https://github.com/nirlep1204/mymllib/actions/workflows/ci.yml/badge.svg)](https://github.com/nirlep1204/mymllib/actions/workflows/ci.yml) [![Python](https://img.shields.io/badge/python-3.9%2B-blue.svg)](pyproject.toml) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![CI](https://github.com/nirlep1204/mymllib/actions/workflows/ci.yml/badge.svg)](https://github.com/nirlep1204/mymllib/actions/workflows/ci.yml) [![Python](https://img.shields.io/badge/python-3.10%2B-blue.svg)](pyproject.toml) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 A machine learning library I'm building from scratch using Python and NumPy.
 
