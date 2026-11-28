@@ -1,5 +1,7 @@
 # mymllib
 
+[![CI](https://github.com/nirlep1204/mymllib/actions/workflows/ci.yml/badge.svg)](https://github.com/nirlep1204/mymllib/actions/workflows/ci.yml) [![Python](https://img.shields.io/badge/python-3.9%2B-blue.svg)](pyproject.toml) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
 A machine learning library I'm building from scratch using Python and NumPy.
 
 ---
@@ -101,7 +103,9 @@ So I wrote a small benchmarking script (`benchmarks/benchmark.py`) that times ea
 - **SVM (SMO solver)** scaled the worst of anything I tested — going from N=100 to N=500, training time grew by ~22x. That's well below the ~125x a naive O(N³) bound would predict for a 5x increase in N, which makes sense once you factor in how SMO actually works: it optimizes one pair of Lagrange multipliers at a time using a working-set heuristic, rather than touching every pairwise constraint on every iteration. So the real-world growth curve is steep, but softer than the textbook worst case. Still the clearest complexity wall I hit in the whole library.
 - **Decision Trees** scaled noticeably but gracefully (~6x growth), which lines up with the O(N log N) expectation.
 
-The full plot is saved in `benchmarks/complexity_plot.png`.
+The full plot is saved in `benchmarks/complexity_plot.png`:
+
+![Empirical Complexity Benchmarks](benchmarks/complexity_plot.png)
 
 > **Note on overlapping algorithms:** If you look at the plot, you'll notice a thick line at the very bottom (near ~0.0 seconds). This is because algorithms like **PCA, Naive Bayes, KNN, Linear Regression, and KMeans** are heavily optimized via NumPy vectorization. They execute so quickly at $N \le 500$ that they hit the resolution limit of Python's `time.time()` function, causing their plotted lines to perfectly overlap!
 
