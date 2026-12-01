@@ -150,25 +150,28 @@ def test_metrics_averages_and_log_loss():
 
 
 def test_help_catalog_covers_new_symbols():
-    for topic in (
-        "pipeline",
-        "simpleimputer",
-        "ordinalencoder",
-        "elasticnet",
-        "dbscan",
-        "dropout",
-        "batchnorm",
-        "adamw",
-        "nag",
-        "adagrad",
-        "adadelta",
-        "adamax",
-        "nadam",
-        "save",
-        "load",
-        "log_loss",
-    ):
-        ml.help(topic)
+    import inspect
+    from mymllib.help import _HELP
+
+    skip_params = {"tensor", "help"}
+    skip_symbols = {"loocv", "gd", "nesterov", "layer", "baseestimator", "classifiermixin", "regressormixin", "transformermixin"}
+
+    for name in dir(ml):
+        if name.startswith("_"):
+            continue
+        obj = getattr(ml, name)
+        if not callable(obj) or name.lower() in skip_symbols:
+            continue
+        assert name.lower() in _HELP, f"Missing help entry for {name}"
+        if name.lower() not in skip_params:
+            sig = inspect.signature(obj)
+            actual = [p for p in sig.parameters if p != "self"]
+            documented = list(_HELP[name.lower()].get("params", {}).keys())
+            assert set(actual) == set(documented), f"{name} params mismatch: {actual} vs {documented}"
+
+    ml.help("pipeline")
+    ml.help("nag")
+    ml.help("adagrad")
 
 
 @pytest.mark.parametrize(

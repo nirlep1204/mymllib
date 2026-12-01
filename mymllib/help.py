@@ -109,10 +109,10 @@ _HELP = {
 
     # Supervised Models
     "linear": {
-        "syntax": "ml.Linear(method='gd', lr=0.01, max_iter=1000, batch_size=None, reg=None, alpha=0.0, seed=None)",
-        "description": "Linear Regression with Gradient Descent or Closed-form Normal Equation",
+        "syntax": "ml.Linear(method='gd', lr=0.01, max_iter=1000, batch_size=None, reg=None, alpha=0.0, optimizer=None, seed=None)",
+        "description": "Linear Regression with Gradient Descent (or Adam/NAG/RMSProp/etc.) or Closed-form Normal Equation",
         "category": "Supervised Models",
-        "example": "# Normal Equation (Closed-form):\nmodel = ml.Linear(method='normal')\nmodel.fit(X_train, y_train)\npreds = model.predict(X_test)\n\n# Gradient Descent (Batch / SGD / Mini-Batch):\nmodel_gd = ml.Linear(method='gd', lr=0.01, max_iter=500, batch_size=32)\nmodel_gd.fit(X_train, y_train)",
+        "example": "# Normal Equation (Closed-form):\nmodel = ml.Linear(method='normal')\nmodel.fit(X_train, y_train)\npreds = model.predict(X_test)\n\n# Gradient Descent / Adaptive Optimizers:\nmodel_gd = ml.Linear(method='gd', optimizer='adam', lr=0.05, max_iter=500, batch_size=32)\nmodel_gd.fit(X_train, y_train)",
         "params": {
             "method": "Options: 'gd' (Gradient Descent) | 'normal' or 'closed' (Normal Equation) [default: 'gd']",
             "lr": "float > 0.0 (e.g. 0.01, 0.001, 0.0001) [default: 0.01] - Learning rate for gradient descent",
@@ -120,6 +120,7 @@ _HELP = {
             "batch_size": "Options: None (Full Batch GD) | 1 (Stochastic GD / SGD) | int >= 1 (e.g. 16, 32, 64 for Mini-Batch) [default: None]",
             "reg": "Options: None (No penalty) | 'l2' (Ridge regression) | 'l1' (Lasso regression) [default: None]",
             "alpha": "float >= 0.0 (e.g. 0.0, 0.1, 1.0) [default: 0.0] - Regularization penalty multiplier",
+            "optimizer": "Options: None/'gd' | 'momentum' | 'nag' | 'adagrad' | 'adadelta' | 'rmsprop' | 'adam' | 'adamw' | 'adamax' | 'nadam' or optimizer instance [default: None]",
             "seed": "int >= 0 or None [default: None] - Random seed for batch shuffling"
         },
         "methods": {
@@ -129,16 +130,17 @@ _HELP = {
         }
     },
     "logistic": {
-        "syntax": "ml.Logistic(lr=0.01, max_iter=1000, batch_size=None, reg=None, alpha=0.0, seed=None)",
+        "syntax": "ml.Logistic(lr=0.01, max_iter=1000, batch_size=None, reg=None, alpha=0.0, optimizer=None, seed=None)",
         "description": "Logistic Regression for binary classification with Sigmoid link",
         "category": "Supervised Models",
-        "example": "model = ml.Logistic(lr=0.05, max_iter=300)\nmodel.fit(X_train, y_train)\npreds = model.predict(X_test)\nprobs = model.predict_proba(X_test)",
+        "example": "model = ml.Logistic(lr=0.05, max_iter=300, optimizer='adam')\nmodel.fit(X_train, y_train)\npreds = model.predict(X_test)\nprobs = model.predict_proba(X_test)",
         "params": {
             "lr": "float > 0.0 (e.g. 0.01, 0.1) [default: 0.01] - Learning rate",
             "max_iter": "int >= 1 [default: 1000] - Number of iterations/epochs",
             "batch_size": "Options: None (Full Batch) | 1 (Stochastic GD / SGD) | int >= 1 (e.g. 32 for Mini-Batch) [default: None]",
             "reg": "Options: None | 'l2' (Ridge) | 'l1' (Lasso) [default: None]",
             "alpha": "float >= 0.0 [default: 0.0] - Regularization strength",
+            "optimizer": "Options: None/'gd' | 'momentum' | 'nag' | 'adagrad' | 'adadelta' | 'rmsprop' | 'adam' | 'adamw' | 'adamax' | 'nadam' or optimizer instance [default: None]",
             "seed": "int >= 0 or None [default: None] - Random seed for shuffling"
         },
         "methods": {
@@ -149,14 +151,15 @@ _HELP = {
         }
     },
     "softmax": {
-        "syntax": "ml.Softmax(lr=0.01, max_iter=1000, batch_size=None, seed=None)",
+        "syntax": "ml.Softmax(lr=0.01, max_iter=1000, batch_size=None, optimizer=None, seed=None)",
         "description": "Softmax Regression (Multinomial Logistic Regression) for multi-class classification",
         "category": "Supervised Models",
-        "example": "model = ml.Softmax(lr=0.05, max_iter=400)\nmodel.fit(X_train, y_train)\npreds = model.predict(X_test)\nprobs = model.predict_proba(X_test)",
+        "example": "model = ml.Softmax(lr=0.05, max_iter=400, optimizer='nag')\nmodel.fit(X_train, y_train)\npreds = model.predict(X_test)\nprobs = model.predict_proba(X_test)",
         "params": {
             "lr": "float > 0.0 [default: 0.01] - Learning rate",
             "max_iter": "int >= 1 [default: 1000] - Number of iterations/epochs",
             "batch_size": "Options: None (Full Batch) | 1 (SGD) | int >= 1 (e.g. 32 for Mini-Batch) [default: None]",
+            "optimizer": "Options: None/'gd' | 'momentum' | 'nag' | 'adagrad' | 'adadelta' | 'rmsprop' | 'adam' | 'adamw' | 'adamax' | 'nadam' or optimizer instance [default: None]",
             "seed": "int >= 0 or None [default: None] - Random seed for shuffling"
         },
         "methods": {
@@ -192,13 +195,12 @@ _HELP = {
         }
     },
     "bernoullinb": {
-        "syntax": "ml.BernoulliNB(alpha=1.0, threshold=0.0)",
+        "syntax": "ml.BernoulliNB(alpha=1.0)",
         "description": "Bernoulli Naive Bayes for binary / boolean feature data",
         "category": "Supervised Models",
-        "example": "model = ml.BernoulliNB(alpha=1.0, threshold=0.0)\nmodel.fit(X_train, y_train)\npreds = model.predict(X_test)",
+        "example": "model = ml.BernoulliNB(alpha=1.0)\nmodel.fit(X_train, y_train)\npreds = model.predict(X_test)",
         "params": {
-            "alpha": "float >= 0.0 [default: 1.0] - Additive Laplace smoothing parameter",
-            "threshold": "float [default: 0.0] - Threshold for binarizing continuous features (x > threshold -> 1)"
+            "alpha": "float >= 0.0 [default: 1.0] - Additive Laplace smoothing parameter"
         },
         "methods": {
             "fit(X, y)": "Fit Bernoulli feature probabilities per class.",
@@ -223,16 +225,17 @@ _HELP = {
         }
     },
     "elasticnet": {
-        "syntax": "ml.ElasticNet(lr=0.01, max_iter=1000, alpha=1.0, l1_ratio=0.5, batch_size=None, seed=None)",
+        "syntax": "ml.ElasticNet(lr=0.01, max_iter=1000, alpha=1.0, l1_ratio=0.5, batch_size=None, optimizer=None, seed=None)",
         "description": "Linear Regression combining L1 (Lasso) and L2 (Ridge) regularization",
         "category": "Supervised Models",
-        "example": "model = ml.ElasticNet(alpha=0.1, l1_ratio=0.5, lr=0.01, max_iter=1000)\nmodel.fit(X_train, y_train)\npreds = model.predict(X_test)",
+        "example": "model = ml.ElasticNet(alpha=0.1, l1_ratio=0.5, lr=0.01, max_iter=1000, optimizer='adam')\nmodel.fit(X_train, y_train)\npreds = model.predict(X_test)",
         "params": {
             "lr": "float > 0.0 [default: 0.01] - Gradient descent learning rate",
             "max_iter": "int >= 1 [default: 1000] - Number of gradient descent iterations",
             "alpha": "float >= 0.0 [default: 1.0] - Overall regularization multiplier",
             "l1_ratio": "float in [0.0, 1.0] [default: 0.5] - Mix of L1 vs L2 penalty (1.0=L1, 0.0=L2)",
             "batch_size": "int or None [default: None] - Mini-batch size (None for full batch)",
+            "optimizer": "Options: None/'gd' | 'momentum' | 'nag' | 'adagrad' | 'adadelta' | 'rmsprop' | 'adam' | 'adamw' | 'adamax' | 'nadam' or optimizer instance [default: None]",
             "seed": "int or None [default: None] - Random seed for mini-batch shuffling"
         },
         "methods": {
@@ -279,14 +282,17 @@ _HELP = {
         }
     },
     "svr": {
-        "syntax": "ml.SVR(C=1.0, epsilon=0.1, lr=0.01, max_iter=1000)",
+        "syntax": "ml.SVR(C=1.0, epsilon=0.1, kernel='linear', gamma=None, degree=3, lr=0.001, max_iter=1000)",
         "description": "Support Vector Regression with epsilon-insensitive loss",
         "category": "Supervised Models",
-        "example": "svr = ml.SVR(C=1.0, epsilon=0.1, lr=0.01)\nsvr.fit(X_train, y_train)\npreds = svr.predict(X_test)",
+        "example": "svr = ml.SVR(C=1.0, epsilon=0.1, kernel='rbf', lr=0.01)\nsvr.fit(X_train, y_train)\npreds = svr.predict(X_test)",
         "params": {
             "C": "float > 0.0 [default: 1.0] - Regularization penalty",
             "epsilon": "float >= 0.0 (e.g. 0.0, 0.05, 0.1, 0.2) [default: 0.1] - Epsilon tube width where errors are ignored",
-            "lr": "float > 0.0 [default: 0.01] - Learning rate",
+            "kernel": "Options: 'linear' | 'rbf' | 'poly' [default: 'linear']",
+            "gamma": "float > 0.0 or None (defaults to 1/n_features for rbf, 1.0 for poly) [default: None]",
+            "degree": "int >= 1 [default: 3] - Degree for 'poly' kernel",
+            "lr": "float > 0.0 [default: 0.001] - Learning rate",
             "max_iter": "int >= 1 [default: 1000] - Maximum training iterations"
         },
         "methods": {
@@ -295,14 +301,15 @@ _HELP = {
         }
     },
     "glm": {
-        "syntax": "ml.GLM(family='gaussian', lr=0.01, max_iter=1000)",
+        "syntax": "ml.GLM(family='gaussian', lr=0.01, max_iter=1000, optimizer=None)",
         "description": "Generalized Linear Models connecting linear predictors via exponential link families",
         "category": "Supervised Models",
-        "example": "glm = ml.GLM(family='poisson', lr=0.01)\nglm.fit(X_train, y_train)\npreds = glm.predict(X_test)",
+        "example": "glm = ml.GLM(family='poisson', lr=0.01, optimizer='adam')\nglm.fit(X_train, y_train)\npreds = glm.predict(X_test)",
         "params": {
             "family": "Options: 'gaussian' (identity link for continuous regression) | 'bernoulli' (logit link for binary classification) | 'poisson' (log link for count data) [default: 'gaussian']",
             "lr": "float > 0.0 [default: 0.01] - Gradient descent learning rate",
-            "max_iter": "int >= 1 [default: 1000] - Number of optimization iterations"
+            "max_iter": "int >= 1 [default: 1000] - Number of optimization iterations",
+            "optimizer": "Options: None/'gd' | 'momentum' | 'nag' | 'adagrad' | 'adadelta' | 'rmsprop' | 'adam' | 'adamw' | 'adamax' | 'nadam' or optimizer instance [default: None]"
         },
         "methods": {
             "fit(X, y)": "Fit GLM parameters using maximum likelihood gradients.",
@@ -326,14 +333,13 @@ _HELP = {
 
     # Unsupervised Models
     "kmeans": {
-        "syntax": "ml.KMeans(k=3, max_iter=100, tol=1e-4, seed=None)",
+        "syntax": "ml.KMeans(k=3, max_iter=100, seed=None)",
         "description": "K-Means clustering algorithm using Lloyd's Expectation-Maximization",
         "category": "Unsupervised Models",
         "example": "km = ml.KMeans(k=3, seed=42)\nkm.fit(X)\nlabels = km.predict(X)\ncenters = km.centers",
         "params": {
             "k": "int >= 1 (e.g. 2, 3, 5, 8) [default: 3] - Number of clusters to form",
             "max_iter": "int >= 1 [default: 100] - Maximum iterations for single run",
-            "tol": "float > 0.0 [default: 1e-4] - Relative tolerance to declare convergence",
             "seed": "int >= 0 or None [default: None] - Random seed for centroid initialization"
         },
         "methods": {
@@ -471,6 +477,7 @@ _HELP = {
             "max_depth": "int >= 1 [default: 10] - Maximum depth of each tree",
             "min_samples_split": "int >= 2 [default: 2] - Minimum samples required to split a node",
             "max_features": "Options: 'sqrt' | 'log2' | int >= 1 | None [default: 'sqrt'] - Number of features to sample at each split",
+            "criterion": "Options: 'gini' | 'entropy' (classification) [default: 'gini']",
             "seed": "int >= 0 or None [default: None] - Random seed for reproducible bagging"
         },
         "methods": {
@@ -495,13 +502,14 @@ _HELP = {
         }
     },
     "adaboost": {
-        "syntax": "ml.AdaBoost(n_rounds=50, lr=1.0)",
+        "syntax": "ml.AdaBoost(n_rounds=50, lr=1.0, seed=None)",
         "description": "Multi-class SAMME Adaptive Boosting with decision stump weak learners",
         "category": "Trees & Ensembles",
-        "example": "ada = ml.AdaBoost(n_rounds=50, lr=0.5)\nada.fit(X_train, y_train)\npreds = ada.predict(X_test)",
+        "example": "ada = ml.AdaBoost(n_rounds=50, lr=0.5, seed=42)\nada.fit(X_train, y_train)\npreds = ada.predict(X_test)",
         "params": {
             "n_rounds": "int >= 1 (e.g. 20, 50, 100) [default: 50] - Number of boosting iterations",
-            "lr": "float in range (0.0, 1.0] [default: 1.0] - Learning rate shrinkage applied to each stump"
+            "lr": "float in range (0.0, 1.0] [default: 1.0] - Learning rate shrinkage applied to each stump",
+            "seed": "int or None [default: None] - Random seed for weighted bootstrap sampling"
         },
         "methods": {
             "fit(X, y)": "Fit sequence of weighted decision stumps.",
@@ -509,15 +517,16 @@ _HELP = {
         }
     },
     "gradientboost": {
-        "syntax": "ml.GradientBoost(n_rounds=100, lr=0.1, max_depth=3, task='regress')",
-        "description": "Gradient Boosting Machine fitting decision trees to negative loss gradients",
+        "syntax": "ml.GradientBoost(n_rounds=100, lr=0.1, max_depth=3, task='regress', seed=None)",
+        "description": "Gradient Boosting Machine for regression, binary classification, and multiclass classification",
         "category": "Trees & Ensembles",
-        "example": "gb = ml.GradientBoost(n_rounds=50, lr=0.1, max_depth=3, task='regress')\ngb.fit(X_train, y_train)\npreds = gb.predict(X_test)",
+        "example": "gb = ml.GradientBoost(n_rounds=50, lr=0.1, max_depth=3, task='classify', seed=42)\ngb.fit(X_train, y_train)\npreds = gb.predict(X_test)",
         "params": {
             "n_rounds": "int >= 1 (e.g. 50, 100) [default: 100] - Number of boosting stages to perform",
             "lr": "float in range (0.0, 1.0] [default: 0.1] - Shrinkage parameter reducing step contribution",
             "max_depth": "int >= 1 (e.g. 2, 3, 5) [default: 3] - Maximum depth of individual regression trees",
-            "task": "Options: 'regress' (MSE residuals) | 'classify' (pseudo-residuals) [default: 'regress']"
+            "task": "Options: 'regress' (MSE residuals) | 'classify' (binary & multiclass) [default: 'regress']",
+            "seed": "int or None [default: None] - Random seed passed to weak trees"
         },
         "methods": {
             "fit(X, y)": "Fit gradient boosted trees sequentially.",
@@ -580,28 +589,30 @@ _HELP = {
             "layers": "list of ml.Dense layer instances forming the neural network architecture"
         },
         "methods": {
-            "fit(X, y, optimizer=None, loss=None, epochs=100, batch_size=32)": "Train network using backpropagation.",
+            "fit(X, y, optimizer=None, loss='cross_entropy', epochs=100, batch_size=32, validation_split=0.0, val_data=None, patience=None, seed=None)": "Train network via Tensor autograd with optional validation tracking and early stopping.",
             "predict(X)": "Predict class labels or output values.",
-            "predict_proba(X)": "Predict probability outputs from the final layer."
+            "predict_proba(X)": "Predict probability outputs from the final layer.",
+            "score(X, y)": "Return accuracy (classification) or R^2 (regression)."
         }
     },
     "dense": {
-        "syntax": "ml.Dense(in_size, out_size, activation='relu')",
+        "syntax": "ml.Dense(in_size, out_size, activation='relu', seed=None)",
         "description": "Fully connected neural network layer with Xavier / He weight initialization",
         "category": "Neural Networks",
         "example": "layer = ml.Dense(in_size=8, out_size=32, activation='relu')",
         "params": {
             "in_size": "int >= 1 - Number of input features/dimensions",
             "out_size": "int >= 1 - Number of output neurons/dimensions",
-            "activation": "Options: 'relu' | 'sigmoid' | 'tanh' | 'softmax' | 'linear' [default: 'relu']"
+            "activation": "Options: 'relu' | 'sigmoid' | 'tanh' | 'softmax' | 'linear' [default: 'relu']",
+            "seed": "int or None [default: None] - Random seed for weight initialization"
         },
         "methods": {
             "forward(inputs)": "Compute layer forward pass: a = activation(inputs @ W + b).",
-            "backward(grad_output)": "Compute gradients with respect to inputs, weights, and bias."
+            "parameters()": "Return [W, b] Tensor parameters."
         }
     },
     "sgd": {
-        "syntax": "ml.SGD(lr=0.01)",
+        "syntax": "ml.SGD(lr=0.01)  # alias: ml.GD(lr=0.01)",
         "description": "Stochastic Gradient Descent optimizer: W <- W - lr * grad",
         "category": "Neural Networks",
         "example": "opt = ml.SGD(lr=0.01)\nnet.fit(X, y, optimizer=opt, epochs=50)",
@@ -620,24 +631,26 @@ _HELP = {
         }
     },
     "rmsprop": {
-        "syntax": "ml.RMSProp(lr=0.001, beta=0.999)",
+        "syntax": "ml.RMSProp(lr=0.001, beta=0.999, eps=1e-8)",
         "description": "RMSProp optimizer with exponentially decaying average of squared gradients",
         "category": "Neural Networks",
         "example": "opt = ml.RMSProp(lr=0.001, beta=0.9)\nnet.fit(X, y, optimizer=opt, epochs=50)",
         "params": {
             "lr": "float > 0.0 [default: 0.001] - Learning rate",
-            "beta": "float in range [0.0, 1.0) [default: 0.999] - Moving average discount factor"
+            "beta": "float in range [0.0, 1.0) [default: 0.999] - Moving average discount factor",
+            "eps": "float > 0.0 [default: 1e-8] - Numerical stability epsilon"
         }
     },
     "adam": {
-        "syntax": "ml.Adam(lr=0.001, beta1=0.9, beta2=0.999)",
+        "syntax": "ml.Adam(lr=0.001, beta1=0.9, beta2=0.999, eps=1e-8)",
         "description": "Adam optimizer combining 1st moment (momentum) and 2nd moment (RMSProp)",
         "category": "Neural Networks",
         "example": "opt = ml.Adam(lr=0.001, beta1=0.9, beta2=0.999)\nnet.fit(X, y, optimizer=opt, epochs=50)",
         "params": {
             "lr": "float > 0.0 [default: 0.001] - Learning rate",
             "beta1": "float in range [0.0, 1.0) [default: 0.9] - 1st moment exponential decay factor",
-            "beta2": "float in range [0.0, 1.0) [default: 0.999] - 2nd moment exponential decay factor"
+            "beta2": "float in range [0.0, 1.0) [default: 0.999] - 2nd moment exponential decay factor",
+            "eps": "float > 0.0 [default: 1e-8] - Numerical stability epsilon"
         }
     },
 
@@ -894,7 +907,7 @@ _HELP = {
 
     # Validation & Hyperparameter Tuning
     "cross_validate": {
-        "syntax": "ml.cross_validate(model, X, y, cv=5, metric=None, seed=None)",
+        "syntax": "ml.cross_validate(model, X, y, cv=5, folds=None, metric=None, seed=None)",
         "description": "Evaluate estimator performance using K-Fold, Stratified, or custom cross-validation",
         "category": "Validation",
         "example": "scores = ml.cross_validate(model, X, y, cv=5, seed=42)\nprint('Mean Score:', scores.mean(), 'Std:', scores.std())",
@@ -903,6 +916,7 @@ _HELP = {
             "X": "Feature matrix",
             "y": "Target vector",
             "cv": "int (e.g. 5, 10) or splitter instance (ml.KFold, ml.StratifiedKFold, ml.LeaveOneOut, ml.ShuffleSplit, ml.TimeSeriesSplit) [default: 5]",
+            "folds": "Optional int alias for cv [default: None]",
             "metric": "Callable scoring function metric(y_true, y_pred) [default: None - auto accuracy/r2]",
             "seed": "int >= 0 or None [default: None] - Random seed for fold partitioning"
         }
