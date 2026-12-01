@@ -2,10 +2,11 @@ import numpy as np
 from typing import Union, Optional, Any
 
 from ..base import BaseEstimator, RegressorMixin
+from ..nn.optimizers import resolve_optimizer
 
 
 class Linear(BaseEstimator, RegressorMixin):
-    def __init__(self, method: str = "gd", lr: float = 0.01, max_iter: int = 1000, batch_size: Optional[int] = None, reg: Optional[str] = None, alpha: float = 0.0, seed: Optional[int] = None) -> None:
+    def __init__(self, method: str = "gd", lr: float = 0.01, max_iter: int = 1000, batch_size: Optional[int] = None, reg: Optional[str] = None, alpha: float = 0.0, optimizer: Union[str, Any, None] = None, seed: Optional[int] = None) -> None:
         """Initialize Linear Regression.
         
         Parameters:
@@ -15,6 +16,7 @@ class Linear(BaseEstimator, RegressorMixin):
         - batch_size: None for Batch GD, 1 for Stochastic GD (SGD), or int (e.g. 32) for Mini-Batch GD
         - reg: 'l1', 'l2', or None
         - alpha: regularization strength
+        - optimizer: None/'gd', 'momentum', 'nag', 'adagrad', 'adadelta', 'rmsprop', 'adam', 'adamw', 'adamax', 'nadam', or optimizer instance
         - seed: random seed for shuffling in SGD / Mini-Batch GD
         """
         self.method = str(method).strip("'\" \t\r\n").lower() if method is not None else "gd"
@@ -23,6 +25,7 @@ class Linear(BaseEstimator, RegressorMixin):
         self.batch_size = int(batch_size) if batch_size is not None else None
         self.reg = str(reg).strip("'\" \t\r\n").lower() if reg is not None else None
         self.alpha = float(alpha)
+        self.optimizer = optimizer
         self.seed = int(seed) if seed is not None else None
         self.weights = None
         self.losses = [] # type: ignore
@@ -81,6 +84,7 @@ class Linear(BaseEstimator, RegressorMixin):
             
             rng = np.random.default_rng(self.seed)
             b_size = m if (self.batch_size is None or self.batch_size >= m) else max(1, int(self.batch_size))
+            opt = resolve_optimizer(self.optimizer, lr=self.lr)
             
             for _ in range(self.max_iter):
                 if b_size < m:
@@ -110,7 +114,7 @@ class Linear(BaseEstimator, RegressorMixin):
                         reg_grad[0] = 0
                         grad += reg_grad
                     
-                    self.weights -= self.lr * grad
+                    opt.step_array(self.weights, grad)
                 
                 full_preds = X_b @ self.weights
                 cost = (1 / (2 * m)) * np.sum((full_preds - y) ** 2)
@@ -154,6 +158,7 @@ class ElasticNet(BaseEstimator, RegressorMixin):
         alpha: float = 1.0,
         l1_ratio: float = 0.5,
         batch_size: Optional[int] = None,
+        optimizer: Union[str, Any, None] = None,
         seed: Optional[int] = None,
     ) -> None:
         if not 0.0 <= l1_ratio <= 1.0:
@@ -163,6 +168,7 @@ class ElasticNet(BaseEstimator, RegressorMixin):
         self.alpha = float(alpha)
         self.l1_ratio = float(l1_ratio)
         self.batch_size = int(batch_size) if batch_size is not None else None
+        self.optimizer = optimizer
         self.seed = int(seed) if seed is not None else None
         self.weights: Optional[np.ndarray] = None
         self.losses: list = []
@@ -193,6 +199,7 @@ class ElasticNet(BaseEstimator, RegressorMixin):
 
         rng = np.random.default_rng(self.seed)
         b_size = m if (self.batch_size is None or self.batch_size >= m) else max(1, self.batch_size)
+        opt = resolve_optimizer(self.optimizer, lr=self.lr)
 
         for _ in range(self.max_iter):
             if b_size < m:
@@ -210,7 +217,7 @@ class ElasticNet(BaseEstimator, RegressorMixin):
                 l2_grad = self.alpha * (1.0 - self.l1_ratio) * self.weights
                 reg_grad = (l1_grad + l2_grad) / k
                 reg_grad[0] = 0.0
-                self.weights -= self.lr * (grad + reg_grad)
+                opt.step_array(self.weights, grad + reg_grad)
 
             self.losses.append(float((1 / (2 * m)) * np.sum((X_b @ self.weights - y_arr) ** 2)))
         return self

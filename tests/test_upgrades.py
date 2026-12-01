@@ -159,8 +159,58 @@ def test_help_catalog_covers_new_symbols():
         "dropout",
         "batchnorm",
         "adamw",
+        "nag",
+        "adagrad",
+        "adadelta",
+        "adamax",
+        "nadam",
         "save",
         "load",
         "log_loss",
     ):
         ml.help(topic)
+
+
+@pytest.mark.parametrize(
+    "opt_cls,kwargs",
+    [
+        (ml.GD, {"lr": 0.05}),
+        (ml.SGD, {"lr": 0.05}),
+        (ml.Momentum, {"lr": 0.05}),
+        (ml.NAG, {"lr": 0.05}),
+        (ml.Nesterov, {"lr": 0.05}),
+        (ml.Adagrad, {"lr": 0.2}),
+        (ml.Adadelta, {"lr": 1.0}),
+        (ml.RMSProp, {"lr": 0.05}),
+        (ml.Adam, {"lr": 0.05}),
+        (ml.AdamW, {"lr": 0.05, "weight_decay": 0.001}),
+        (ml.Adamax, {"lr": 0.05}),
+        (ml.Nadam, {"lr": 0.05}),
+    ],
+)
+def test_all_optimizers_on_network_and_linear_models(opt_cls, kwargs):
+    rng = np.random.default_rng(7)
+    X_reg = rng.standard_normal((40, 3))
+    y_reg = 2.0 * X_reg[:, 0] - 1.0 * X_reg[:, 1] + 0.5
+
+    # Works as optimizer instance in Linear and Network
+    lin = ml.Linear(method="gd", max_iter=80, optimizer=opt_cls(**kwargs), seed=7).fit(X_reg, y_reg)
+    assert lin.losses[-1] < lin.losses[0]
+
+    net = ml.Network([ml.Dense(3, 4, activation="relu", seed=7), ml.Dense(4, 1, activation="linear", seed=7)])
+    net.fit(X_reg, y_reg, optimizer=opt_cls(**kwargs), loss="mse", epochs=15, batch_size=16, seed=7)
+    assert np.isfinite(net.losses[-1])
+
+
+def test_string_optimizers_across_classic_models():
+    rng = np.random.default_rng(3)
+    X = rng.standard_normal((40, 2))
+    y_bin = (X[:, 0] + X[:, 1] > 0).astype(int)
+    y_mc = np.where(X[:, 0] > 0.5, 2, y_bin)
+
+    for opt_name in ("gd", "momentum", "nag", "adagrad", "adadelta", "rmsprop", "adam", "adamw", "adamax", "nadam"):
+        lr = 1.0 if opt_name == "adadelta" else 0.05
+        assert ml.Logistic(lr=lr, max_iter=30, optimizer=opt_name).fit(X, y_bin).score(X, y_bin) >= 0.7
+        assert ml.Softmax(lr=lr, max_iter=30, optimizer=opt_name).fit(X, y_mc).score(X, y_mc) >= 0.6
+        assert ml.GLM(family="bernoulli", lr=lr, max_iter=30, optimizer=opt_name).fit(X, y_bin).score(X, y_bin) >= 0.7
+        assert ml.ElasticNet(lr=lr, max_iter=30, alpha=0.01, optimizer=opt_name).fit(X, y_bin.astype(float)).predict(X).shape == (40,)

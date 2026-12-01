@@ -2,6 +2,7 @@ import numpy as np
 from typing import Union, Optional, Any
 
 from ..base import BaseEstimator, ClassifierMixin
+from ..nn.optimizers import resolve_optimizer
 
 def _softmax(z):
     """Compute softmax values for each sets of scores in z."""
@@ -9,18 +10,20 @@ def _softmax(z):
     return exp_z / np.sum(exp_z, axis=1, keepdims=True)
 
 class Softmax(BaseEstimator, ClassifierMixin):
-    def __init__(self, lr: float = 0.01, max_iter: int = 1000, batch_size: Optional[int] = None, seed: Optional[int] = None) -> None:
+    def __init__(self, lr: float = 0.01, max_iter: int = 1000, batch_size: Optional[int] = None, optimizer: Union[str, Any, None] = None, seed: Optional[int] = None) -> None:
         """Initialize the Softmax model.
         
         Parameters:
         - lr: learning rate
         - max_iter: number of iterations/epochs
         - batch_size: None for Batch GD, 1 for Stochastic GD (SGD), or int (e.g. 32) for Mini-Batch GD
+        - optimizer: None/'gd', 'momentum', 'nag', 'adagrad', 'adadelta', 'rmsprop', 'adam', 'adamw', 'adamax', 'nadam', or optimizer instance
         - seed: random seed for shuffling in SGD / Mini-Batch GD
         """
         self.lr = lr
         self.max_iter = max_iter
         self.batch_size = batch_size
+        self.optimizer = optimizer
         self.seed = seed
         self.weights = None
         self.classes = None
@@ -55,6 +58,7 @@ class Softmax(BaseEstimator, ClassifierMixin):
         rng = np.random.default_rng(self.seed)
 
         b_size = m if (self.batch_size is None or self.batch_size >= m) else max(1, int(self.batch_size))
+        opt = resolve_optimizer(self.optimizer, lr=self.lr)
 
         for _ in range(self.max_iter):
             if b_size < m:
@@ -75,7 +79,7 @@ class Softmax(BaseEstimator, ClassifierMixin):
                 probs = _softmax(logits)
                 
                 grad = (1 / batch_k) * X_batch.T @ (probs - Y_batch)
-                self.weights -= self.lr * grad
+                opt.step_array(self.weights, grad)
             
             # Record full-epoch loss
             full_logits = X_b @ self.weights

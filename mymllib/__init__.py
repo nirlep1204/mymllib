@@ -51,7 +51,20 @@ from .trees.xgboost import XGBoost
 # Neural Networks
 from .nn.layers import BatchNorm, Dense, Dropout, Layer
 from .nn.network import Network
-from .nn.optimizers import SGD, Adam, AdamW, Momentum, RMSProp
+from .nn.optimizers import (
+    GD,
+    NAG,
+    SGD,
+    Adadelta,
+    Adagrad,
+    Adam,
+    Adamax,
+    AdamW,
+    Momentum,
+    Nadam,
+    Nesterov,
+    RMSProp,
+)
 
 # Metrics
 from .metrics.scores import (

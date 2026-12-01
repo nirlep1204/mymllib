@@ -75,7 +75,7 @@ ml.help('forest')
 - **Graph Visualization**: `draw_dot` builds Graphviz computational graphs inline in Jupyter notebooks or exports to SVG/PNG, displaying matrix shapes or scalar values/gradients.
 - `Network` + `Dense`, `Dropout`, and `BatchNorm` layers powered dynamically by `Tensor` autograd, with validation tracking and early stopping.
 - Activations: ReLU, Sigmoid, Tanh, Softmax, Linear
-- Optimizers: SGD, Momentum, RMSProp, Adam, AdamW
+- Optimizers (usable in both `Network` and `Linear`/`ElasticNet`/`Logistic`/`Softmax`/`GLM`): `SGD`/`GD`, `Momentum`, `NAG` (`Nesterov`), `Adagrad`, `Adadelta`, `RMSProp`, `Adam`, `AdamW`, `Adamax`, `Nadam`
 
 ### Evaluation & Tuning
 - **Metrics**: `accuracy`, `precision`/`recall`/`f1` (`binary`/`macro`/`micro`/`weighted`), `log_loss`, `mse`, `r2`, `roc_auc_score`, `silhouette`, etc.

@@ -726,6 +726,61 @@ _HELP = {
             "weight_decay": "float >= 0.0 [default: 0.01] - Decoupled weight decay coefficient"
         }
     },
+    "nag": {
+        "syntax": "ml.NAG(lr=0.01, beta=0.9)",
+        "description": "Nesterov Accelerated Gradient (Nesterov Momentum) optimizer",
+        "category": "Neural Networks",
+        "example": "opt = ml.NAG(lr=0.01, beta=0.9)\nml.Linear(optimizer=opt).fit(X, y)",
+        "params": {
+            "lr": "float > 0.0 [default: 0.01]",
+            "beta": "float in [0.0, 1.0) [default: 0.9] - Momentum coefficient"
+        }
+    },
+    "adagrad": {
+        "syntax": "ml.Adagrad(lr=0.01, eps=1e-8)",
+        "description": "Adaptive Gradient Algorithm scaling learning rates inversely by cumulative squared gradients",
+        "category": "Neural Networks",
+        "example": "opt = ml.Adagrad(lr=0.05)\nnet.fit(X, y, optimizer=opt, epochs=50)",
+        "params": {
+            "lr": "float > 0.0 [default: 0.01]",
+            "eps": "float > 0 [default: 1e-8]"
+        }
+    },
+    "adadelta": {
+        "syntax": "ml.Adadelta(lr=1.0, rho=0.95, eps=1e-6)",
+        "description": "Adadelta optimizer using moving averages of squared gradients and parameter updates",
+        "category": "Neural Networks",
+        "example": "opt = ml.Adadelta(lr=1.0, rho=0.95)\nnet.fit(X, y, optimizer=opt, epochs=50)",
+        "params": {
+            "lr": "float > 0.0 [default: 1.0]",
+            "rho": "float in [0.0, 1.0) [default: 0.95]",
+            "eps": "float > 0 [default: 1e-6]"
+        }
+    },
+    "adamax": {
+        "syntax": "ml.Adamax(lr=0.002, beta1=0.9, beta2=0.999, eps=1e-8)",
+        "description": "Adamax optimizer (Adam variant using the L-infinity norm)",
+        "category": "Neural Networks",
+        "example": "opt = ml.Adamax(lr=0.002)\nnet.fit(X, y, optimizer=opt, epochs=50)",
+        "params": {
+            "lr": "float > 0.0 [default: 0.002]",
+            "beta1": "float in [0.0, 1.0) [default: 0.9]",
+            "beta2": "float in [0.0, 1.0) [default: 0.999]",
+            "eps": "float > 0 [default: 1e-8]"
+        }
+    },
+    "nadam": {
+        "syntax": "ml.Nadam(lr=0.002, beta1=0.9, beta2=0.999, eps=1e-8)",
+        "description": "Nadam optimizer combining Adam and Nesterov Accelerated Gradient lookahead",
+        "category": "Neural Networks",
+        "example": "opt = ml.Nadam(lr=0.002)\nnet.fit(X, y, optimizer=opt, epochs=50)",
+        "params": {
+            "lr": "float > 0.0 [default: 0.002]",
+            "beta1": "float in [0.0, 1.0) [default: 0.9]",
+            "beta2": "float in [0.0, 1.0) [default: 0.999]",
+            "eps": "float > 0 [default: 1e-8]"
+        }
+    },
     "precision": {
         "syntax": "ml.precision(y, pred, average='macro', pos_label=1)",
         "description": "Precision score ('binary', 'macro', 'micro', or 'weighted')",
@@ -1221,6 +1276,8 @@ def help(name=None):
             "decisiontree": "tree",
             "gradientboosting": "gradientboost",
             "mlp": "network",
+            "gd": "sgd",
+            "nesterov": "nag",
             "autograd": "tensor",
             "drawdot": "draw_dot",
             "graph": "draw_dot",

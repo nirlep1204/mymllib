@@ -7,7 +7,7 @@ import pandas as pd
 from ..base import BaseEstimator
 from ..metrics.scores import accuracy, r2
 from mymllib.autograd import Tensor
-from .optimizers import Adam
+from .optimizers import Adam, resolve_optimizer
 
 
 class Network(BaseEstimator):
@@ -91,7 +91,11 @@ class Network(BaseEstimator):
         y_arr = np.asarray(y.values if isinstance(y, (pd.DataFrame, pd.Series)) else y)
 
         if optimizer is None:
-            optimizer = Adam(lr=0.001)
+            opt: Any = Adam(lr=0.001)
+        elif isinstance(optimizer, str):
+            opt = resolve_optimizer(optimizer, lr=0.001)
+        else:
+            opt = optimizer
 
         rng = np.random.default_rng(seed)
         self.is_classifier = loss == "cross_entropy"
@@ -156,10 +160,7 @@ class Network(BaseEstimator):
 
                 t += 1
                 for layer in self.layers:
-                    if hasattr(optimizer, "beta1"):
-                        optimizer.update(layer, t)
-                    else:
-                        optimizer.update(layer)
+                    opt.update(layer, t)
 
             self.losses.append(float(epoch_loss / max(1, n_batches)))
 
