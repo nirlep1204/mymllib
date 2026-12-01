@@ -1,8 +1,10 @@
 import numpy as np
 import pandas as pd
-from typing import Optional, Any, Union
+from typing import Optional, Union
 
-class ICA:
+from ..base import BaseEstimator
+
+class ICA(BaseEstimator):
     """Independent Component Analysis using FastICA."""
     
     def __init__(self, n_components: int = 2, max_iter: int = 200, tol: float = 1e-4, seed: Optional[int] = None) -> None:
@@ -24,9 +26,8 @@ class ICA:
 
     def fit(self, X: Union[pd.DataFrame, pd.Series, np.ndarray]) -> "ICA":
         """Fit the ICA model on X."""
-        if self.seed is not None:
-            np.random.seed(self.seed)
-            
+        rng = np.random.default_rng(self.seed)
+
         X_arr = np.asarray(X, dtype=float)
         m, n = X_arr.shape
         self.mean = np.mean(X_arr, axis=0)
@@ -48,7 +49,7 @@ class ICA:
         W = np.zeros((self.n_components, self.n_components))
         
         for p in range(self.n_components):
-            w = np.random.randn(self.n_components)
+            w = rng.standard_normal(self.n_components)
             w = w / np.linalg.norm(w)
             
             for _ in range(self.max_iter):

@@ -46,51 +46,97 @@ def accuracy(y: Any, pred: Any) -> float:
     return float(np.mean(y == pred))
 
 
-def precision(y: Any, pred: Any, average: str = "macro", pos_label: int = 1) -> float:
-    """Precision score (binary or macro)."""
-    y = _to_numpy(y).ravel()
-    pred = _to_numpy(pred).ravel()
-    classes = np.unique(np.concatenate([y, pred]))
-
-    if len(classes) == 2 and (pos_label in classes) and average == "binary":
-        tp = np.sum((y == pos_label) & (pred == pos_label))
-        fp = np.sum((y != pos_label) & (pred == pos_label))
-        return float(tp / (tp + fp)) if (tp + fp) > 0 else 0.0
-
-    precisions = []
-    for c in classes:
-        tp = np.sum((y == c) & (pred == c))
-        fp = np.sum((y != c) & (pred == c))
-        precisions.append(tp / (tp + fp) if (tp + fp) > 0 else 0.0)
-    return float(np.mean(precisions))
+def _classification_counts(y: Any, pred: Any) -> Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    """Compute per-class TP, FP, FN, and support counts."""
+    y_arr = _to_numpy(y).ravel()
+    pred_arr = _to_numpy(pred).ravel()
+    classes = np.unique(np.concatenate([y_arr, pred_arr]))
+    tp = np.array([np.sum((y_arr == c) & (pred_arr == c)) for c in classes], dtype=float)
+    fp = np.array([np.sum((y_arr != c) & (pred_arr == c)) for c in classes], dtype=float)
+    fn = np.array([np.sum((y_arr == c) & (pred_arr != c)) for c in classes], dtype=float)
+    support = tp + fn
+    return classes, tp, fp, fn, support
 
 
-def recall(y: Any, pred: Any, average: str = "macro", pos_label: int = 1) -> float:
-    """Recall score (binary or macro)."""
-    y = _to_numpy(y).ravel()
-    pred = _to_numpy(pred).ravel()
-    classes = np.unique(np.concatenate([y, pred]))
+def _average_metric(values: np.ndarray, tp: np.ndarray, fp: np.ndarray, fn: np.ndarray, support: np.ndarray, average: str, kind: str) -> float:
+    if average == "macro":
+        return float(np.mean(values)) if len(values) > 0 else 0.0
+    if average == "weighted":
+        total = float(np.sum(support))
+        return float(np.sum(values * support) / total) if total > 0 else 0.0
+    if average == "micro":
+        tp_sum, fp_sum, fn_sum = float(np.sum(tp)), float(np.sum(fp)), float(np.sum(fn))
+        if kind == "precision":
+            denom = tp_sum + fp_sum
+            return tp_sum / denom if denom > 0 else 0.0
+        if kind == "recall":
+            denom = tp_sum + fn_sum
+            return tp_sum / denom if denom > 0 else 0.0
+        denom = 2.0 * tp_sum + fp_sum + fn_sum
+        return (2.0 * tp_sum) / denom if denom > 0 else 0.0
+    raise ValueError(f"Unsupported average={average!r}. Expected 'binary', 'macro', 'micro', or 'weighted'.")
 
-    if len(classes) == 2 and (pos_label in classes) and average == "binary":
-        tp = np.sum((y == pos_label) & (pred == pos_label))
-        fn = np.sum((y == pos_label) & (pred != pos_label))
-        return float(tp / (tp + fn)) if (tp + fn) > 0 else 0.0
 
-    recalls = []
-    for c in classes:
-        tp = np.sum((y == c) & (pred == c))
-        fn = np.sum((y == c) & (pred != c))
-        recalls.append(tp / (tp + fn) if (tp + fn) > 0 else 0.0)
-    return float(np.mean(recalls))
+def precision(y: Any, pred: Any, average: str = "macro", pos_label: Any = 1) -> float:
+    """Precision score ('binary', 'macro', 'micro', or 'weighted')."""
+    classes, tp, fp, fn, support = _classification_counts(y, pred)
+    if average == "binary":
+        if len(classes) == 2 and (pos_label in classes):
+            idx = int(np.where(classes == pos_label)[0][0])
+            denom = tp[idx] + fp[idx]
+            return float(tp[idx] / denom) if denom > 0 else 0.0
+        average = "macro"
+    per_class = np.where((tp + fp) > 0, tp / np.maximum(tp + fp, 1.0), 0.0)
+    return _average_metric(per_class, tp, fp, fn, support, average, "precision")
 
 
-def f1(y: Any, pred: Any, average: str = "macro", pos_label: int = 1) -> float:
-    """F1 score."""
-    p = precision(y, pred, average=average, pos_label=pos_label)
-    r = recall(y, pred, average=average, pos_label=pos_label)
-    if p + r == 0:
-        return 0.0
-    return float(2.0 * (p * r) / (p + r))
+def recall(y: Any, pred: Any, average: str = "macro", pos_label: Any = 1) -> float:
+    """Recall score ('binary', 'macro', 'micro', or 'weighted')."""
+    classes, tp, fp, fn, support = _classification_counts(y, pred)
+    if average == "binary":
+        if len(classes) == 2 and (pos_label in classes):
+            idx = int(np.where(classes == pos_label)[0][0])
+            denom = tp[idx] + fn[idx]
+            return float(tp[idx] / denom) if denom > 0 else 0.0
+        average = "macro"
+    per_class = np.where((tp + fn) > 0, tp / np.maximum(tp + fn, 1.0), 0.0)
+    return _average_metric(per_class, tp, fp, fn, support, average, "recall")
+
+
+def f1(y: Any, pred: Any, average: str = "macro", pos_label: Any = 1) -> float:
+    """F1 score ('binary', 'macro', 'micro', or 'weighted')."""
+    classes, tp, fp, fn, support = _classification_counts(y, pred)
+    if average == "binary":
+        if len(classes) == 2 and (pos_label in classes):
+            idx = int(np.where(classes == pos_label)[0][0])
+            denom = 2.0 * tp[idx] + fp[idx] + fn[idx]
+            return float((2.0 * tp[idx]) / denom) if denom > 0 else 0.0
+        average = "macro"
+    denom = 2.0 * tp + fp + fn
+    per_class = np.where(denom > 0, (2.0 * tp) / np.maximum(denom, 1.0), 0.0)
+    return _average_metric(per_class, tp, fp, fn, support, average, "f1")
+
+
+def log_loss(y_true: Any, y_prob: Any, eps: float = 1e-15) -> float:
+    """Cross-entropy (log) loss for binary (1D) or multiclass (2D) probabilities."""
+    y_arr = _to_numpy(y_true).ravel()
+    p_arr = np.clip(_to_numpy(y_prob), eps, 1.0 - eps)
+
+    if p_arr.ndim == 1 or (p_arr.ndim == 2 and p_arr.shape[1] == 1):
+        p_1d = p_arr.ravel()
+        classes = np.unique(y_arr)
+        y_bin = y_arr.astype(float) if np.all(np.isin(classes, [0, 1])) else (y_arr == classes[-1]).astype(float)
+        return float(-np.mean(y_bin * np.log(p_1d) + (1.0 - y_bin) * np.log(1.0 - p_1d)))
+
+    classes = np.unique(y_arr)
+    n = len(y_arr)
+    if np.issubdtype(y_arr.dtype, np.integer) and np.min(y_arr) >= 0 and np.max(y_arr) < p_arr.shape[1]:
+        chosen = p_arr[np.arange(n), y_arr.astype(int)]
+    else:
+        class_map = {c: i for i, c in enumerate(classes)}
+        idx = np.array([class_map[v] for v in y_arr], dtype=int)
+        chosen = p_arr[np.arange(n), idx]
+    return float(-np.mean(np.log(chosen)))
 
 
 def confusion(y: Any, pred: Any) -> np.ndarray:

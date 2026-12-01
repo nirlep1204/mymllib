@@ -1,10 +1,11 @@
 import numpy as np
 import pandas as pd
 import copy
-from typing import Optional, Any, Union, List
+from typing import Optional, Any, Union
 from .tree import Tree
+from ..base import BaseEstimator
 
-class Bag:
+class Bag(BaseEstimator):
     def __init__(self, base_model: Optional[Any] = None, n_models: int = 10, seed: Optional[int] = None) -> None:
         self.base_model = base_model
         self.n_models = n_models

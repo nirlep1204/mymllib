@@ -1,8 +1,11 @@
 import numpy as np
 import pandas as pd
-from typing import Union, Optional, Any
+from typing import Union, Any, List
 
-class GLM:
+from ..base import BaseEstimator
+from ..metrics.scores import accuracy, r2
+
+class GLM(BaseEstimator):
     """Generalized Linear Model supporting Gaussian, Bernoulli, and Poisson families."""
     def __init__(self, family: str = 'gaussian', lr: float = 0.01, max_iter: int = 1000) -> None:
         if family not in ['gaussian', 'bernoulli', 'poisson']:
@@ -12,6 +15,10 @@ class GLM:
         self.max_iter = max_iter
         self.w: Any = None
         self.losses: List[Any] = [] # type: ignore
+
+    def score(self, X: Any, y: Any) -> float:
+        preds = self.predict(X)
+        return accuracy(y, preds) if self.family == 'bernoulli' else r2(y, preds)
 
     def fit(self, X: Union[np.ndarray, pd.DataFrame], y: Union[np.ndarray, pd.DataFrame, pd.Series]) -> "GLM":
         """Fit the model using gradient descent."""

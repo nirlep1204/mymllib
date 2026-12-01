@@ -2,7 +2,9 @@ import numpy as np
 import pandas as pd
 from typing import Optional, Union, List, Any
 
-class KMeans:
+from ..base import BaseEstimator
+
+class KMeans(BaseEstimator):
     """K-Means clustering algorithm."""
     
     def __init__(self, k: int = 3, max_iter: int = 100, seed: Optional[int] = None) -> None:
@@ -22,11 +24,10 @@ class KMeans:
             
         n_samples, n_features = X_arr.shape
         
-        if self.seed is not None:
-            np.random.seed(self.seed)
-            
+        rng = np.random.default_rng(self.seed)
+
         # Initialize k centers randomly from data points
-        idx = np.random.choice(n_samples, self.k, replace=(n_samples < self.k))
+        idx = rng.choice(n_samples, self.k, replace=(n_samples < self.k))
         self.centers = X_arr[idx].copy()
         
         for _ in range(self.max_iter):
@@ -52,7 +53,7 @@ class KMeans:
                 cluster_points = X_arr[new_labels == i]
                 if len(cluster_points) == 0:
                     # Reinitialize empty cluster
-                    new_centers[i] = X_arr[np.random.choice(n_samples)]
+                    new_centers[i] = X_arr[int(rng.integers(0, n_samples))]
                 else:
                     new_centers[i] = np.mean(cluster_points, axis=0)
                     

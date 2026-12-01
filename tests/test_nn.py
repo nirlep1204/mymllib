@@ -1,5 +1,4 @@
 import numpy as np
-import pytest
 from mymllib.nn.layers import Dense
 from mymllib.nn.network import Network
 from mymllib.nn.optimizers import Adam, SGD, Momentum, RMSProp

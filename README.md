@@ -27,19 +27,20 @@ import pandas as pd
 # load and prep data
 df = pd.read_csv('data.csv')
 X, y = ml.xy(df, target='label')
-X_train, X_test, y_train, y_test = ml.split(X, y, test_size=0.2)
+X_train, X_test, y_train, y_test = ml.split(X, y, test_size=0.2, stratify=y, seed=42)
 
-scaler = ml.Scaler()
-X_train = scaler.fit_transform(X_train)
-X_test  = scaler.transform(X_test)
+# chain preprocessing & model cleanly in a Pipeline (no CV leakage)
+pipe = ml.Pipeline([
+    ('imputer', ml.SimpleImputer(strategy='median')),
+    ('scaler', ml.Scaler()),
+    ('model', ml.Forest(n_trees=50, task='classify', seed=42)),
+])
+pipe.fit(X_train, y_train)
 
-# train
-model = ml.Forest(n_trees=50, task='classify')
-model.fit(X_train, y_train)
-
-# evaluate
-preds = model.predict(X_test)
+# evaluate & save
+preds = pipe.predict(X_test)
 print("Accuracy:", ml.accuracy(y_test, preds))
+ml.save(pipe, 'model.pkl')
 
 # need help?
 ml.help('forest')
@@ -49,37 +50,37 @@ ml.help('forest')
 
 ## What's inside
 
-### Preprocessing
-`Scaler`, `Normalizer`, `Encoder`, `LabelEncoder`, `split`, `xy`
+### Preprocessing & Pipelines
+`Scaler`, `Normalizer`, `SimpleImputer`, `OrdinalEncoder`, `Encoder`, `LabelEncoder`, `split` (`test_size`, `stratify`), `xy`, `Pipeline`, `save`, `load`
 
 ### Supervised Learning
-- **Linear Models**: `Linear` (GD + Normal Equation, L1/L2 regularization)
+- **Linear Models**: `Linear` (GD + Normal Equation, L1/L2), `ElasticNet` (L1 + L2)
 - **Classification**: `Logistic`, `Softmax`, `Perceptron`
 - **Probabilistic**: `GaussianNB`, `MultinomialNB`, `BernoulliNB`, `GDA`
-- **Instance-based**: `KNN`
-- **Kernel Methods**: `SVM` (Linear/RBF/Poly via SMO), `SVR`
+- **Instance-based**: `KNN` (`uniform` & `distance` weights)
+- **Kernel Methods**: `SVM` (Linear/RBF/Poly via cached SMO, binary & OvR multiclass), `SVR`
 - **GLMs**: `GLM` (Gaussian, Bernoulli, Poisson)
 
 ### Unsupervised Learning
-- **Clustering**: `KMeans`, `Hierarchical`, `GMM`
+- **Clustering**: `KMeans`, `Hierarchical`, `GMM`, `DBSCAN`
 - **Dimensionality Reduction**: `PCA`, `Factor`, `ICA`
 
 ### Trees & Ensembles
-- `Tree` (CART with Gini/Entropy)
+- `Tree` (CART with `gini` / `entropy`, fast $O(N \log N)$ sorted splits)
 - `Forest` (Random Forest), `Bag` (Bagging)
-- `AdaBoost`, `GradientBoost`, `XGBoost`
+- `AdaBoost`, `GradientBoost` (regression, binary, multiclass), `XGBoost` (regression, binary, multiclass)
 
 ### Neural Networks & Autograd
 - **Autograd Engine**: Vectorized, dynamic computational graph (`Tensor`) with automatic reverse-mode autodiff. Supports arbitrary architectures (including residual/skip connections) and broadcasting.
 - **Graph Visualization**: `draw_dot` builds Graphviz computational graphs inline in Jupyter notebooks or exports to SVG/PNG, displaying matrix shapes or scalar values/gradients.
-- `Network` + `Dense` layers powered dynamically by `Tensor` autograd.
+- `Network` + `Dense`, `Dropout`, and `BatchNorm` layers powered dynamically by `Tensor` autograd, with validation tracking and early stopping.
 - Activations: ReLU, Sigmoid, Tanh, Softmax, Linear
-- Optimizers: SGD, Momentum, RMSProp, Adam
+- Optimizers: SGD, Momentum, RMSProp, Adam, AdamW
 
 ### Evaluation & Tuning
-- **Metrics**: `accuracy`, `f1`, `mse`, `r2`, `roc_auc_score`, `silhouette`, etc.
+- **Metrics**: `accuracy`, `precision`/`recall`/`f1` (`binary`/`macro`/`micro`/`weighted`), `log_loss`, `mse`, `r2`, `roc_auc_score`, `silhouette`, etc.
 - **Cross-Validation**: `KFold`, `StratifiedKFold`, `LeaveOneOut`, `ShuffleSplit`, `TimeSeriesSplit`
-- **Search**: `GridSearchCV`, `RandomSearchCV`
+- **Search**: `GridSearchCV`, `RandomSearchCV` (supports `Pipeline` nested params like `svm__C`)
 
 ### Visualization
 `scatter`, `line`, `loss_plot`, `boundary`, `roc_plot`, `confusion_plot`, `dendrogram`, `pca_plot`, `cluster_plot`, `residual_plot`, `feature_importance`
@@ -99,15 +100,13 @@ I was curious: how do my from-scratch implementations actually scale compared to
 
 So I wrote a small benchmarking script (`benchmarks/benchmark.py`) that times each algorithm across increasing sample sizes. A few things surprised me:
 
-- **Linear Regression** barely changed between N=100 and N=500. NumPy's C-level BLAS operations are so optimized that the theoretical O(Nd²) complexity is completely masked at small scales.
-- **SVM (SMO solver)** scaled the worst of anything I tested — going from N=100 to N=500, training time grew by ~22x. That's well below the ~125x a naive O(N³) bound would predict for a 5x increase in N, which makes sense once you factor in how SMO actually works: it optimizes one pair of Lagrange multipliers at a time using a working-set heuristic, rather than touching every pairwise constraint on every iteration. So the real-world growth curve is steep, but softer than the textbook worst case. Still the clearest complexity wall I hit in the whole library.
-- **Decision Trees** scaled noticeably but gracefully (~6x growth), which lines up with the O(N log N) expectation.
+- **Linear Regression & Vectorized Models (PCA, Naive Bayes, KNN, KMeans)** run in sub-millisecond time at $N \le 500$ thanks to NumPy's BLAS operations.
+- **SVM (cached SMO solver)** maintains an incremental error cache and second-choice working-set heuristic, keeping $N=100 \to 500$ growth around ~3x rather than cubic.
+- **Decision Trees & Ensembles (`Tree`, `Forest`, `GradientBoost`, `XGBoost`)** use $O(N \log N)$ presorted prefix-sum splits, scaling roughly ~1–2x from $N=100$ to $N=500$.
 
-The full plot is saved in `benchmarks/complexity_plot.png`:
+The full plot is saved in `benchmarks/complexity_plot.png` (measured with `time.perf_counter()` over median repeats):
 
 ![Empirical Complexity Benchmarks](benchmarks/complexity_plot.png)
-
-> **Note on overlapping algorithms:** If you look at the plot, you'll notice a thick line at the very bottom (near ~0.0 seconds). This is because algorithms like **PCA, Naive Bayes, KNN, Linear Regression, and KMeans** are heavily optimized via NumPy vectorization. They execute so quickly at $N \le 500$ that they hit the resolution limit of Python's `time.time()` function, causing their plotted lines to perfectly overlap!
 
 ---
 
@@ -150,13 +149,13 @@ python benchmarks/benchmark.py --sizes 100 200 500 1000
 
 ## Roadmap
 
-**Code Quality Note:** The library includes a `pytest` test suite covering all modules, with type annotations checked via `mypy` in CI.
+**Code Quality Note:** The library includes a `pytest` test suite covering all modules, with linting via `ruff` and type annotations checked via `mypy` in CI.
 
 This library is still a work in progress. Here's what I'm planning next:
 
 - [ ] Convolutional layers for image tasks
 - [ ] Transformer self-attention mechanism
-- [ ] Dropout and BatchNorm regularization
+- [x] Dropout and BatchNorm regularization
 - [ ] `pip install mymllib` (PyPI packaging)
 - [ ] Interactive documentation website
 - [ ] More examples and tutorials

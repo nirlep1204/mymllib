@@ -1,8 +1,10 @@
 import numpy as np
 import pandas as pd
-from typing import Optional, Union, List, Any, Tuple
+from typing import Union, List, Any, Tuple
 
-class Hierarchical:
+from ..base import BaseEstimator
+
+class Hierarchical(BaseEstimator):
     """Agglomerative hierarchical clustering."""
     
     def __init__(self, k: int = 3, linkage: str = 'single') -> None:

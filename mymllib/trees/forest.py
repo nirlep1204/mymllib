@@ -2,15 +2,18 @@ import numpy as np
 import pandas as pd
 from typing import Optional, Any, Union, List
 from .tree import Tree
+from ..base import BaseEstimator
+from ..metrics.scores import accuracy, r2
 
 
-class Forest:
-    def __init__(self, n_trees: int = 100, task: str = "classify", max_depth: int = 10, min_samples_split: int = 2, max_features: Union[str, float, int] = "sqrt", seed: Optional[int] = None) -> None:
+class Forest(BaseEstimator):
+    def __init__(self, n_trees: int = 100, task: str = "classify", max_depth: int = 10, min_samples_split: int = 2, max_features: Union[str, float, int] = "sqrt", criterion: str = "gini", seed: Optional[int] = None) -> None:
         self.n_trees = int(n_trees)
         self.task = task
         self.max_depth = max_depth
         self.min_samples_split = min_samples_split
         self.max_features = max_features
+        self.criterion = criterion
         self.seed = seed
         self.trees: List[Any] = []
         self.classes: Optional[np.ndarray] = None
@@ -46,6 +49,7 @@ class Forest:
                 max_depth=self.max_depth,
                 min_samples_split=self.min_samples_split,
                 max_features=self.max_features,
+                criterion=self.criterion,
                 seed=tree_seed,
             )
 
@@ -85,3 +89,8 @@ class Forest:
 
         all_probas = np.array([tree.predict_proba(X) for tree in self.trees])
         return np.mean(all_probas, axis=0)
+
+    def score(self, X: Any, y: Any) -> float:
+        """Return accuracy for classification or R^2 for regression."""
+        preds = self.predict(X)
+        return accuracy(y, preds) if self.task == "classify" else r2(y, preds)

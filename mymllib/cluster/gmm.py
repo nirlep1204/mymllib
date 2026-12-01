@@ -2,7 +2,9 @@ import numpy as np
 import pandas as pd
 from typing import Optional, Union, List, Any
 
-class GMM:
+from ..base import BaseEstimator
+
+class GMM(BaseEstimator):
     """Gaussian Mixture Model using EM algorithm."""
     
     def __init__(self, k: int = 3, max_iter: int = 100, tol: float = 1e-6, seed: Optional[int] = None) -> None:
@@ -25,12 +27,11 @@ class GMM:
             
         n_samples, n_features = X_arr.shape # type: ignore
         
-        if self.seed is not None:
-            np.random.seed(self.seed)
-            
+        rng = np.random.default_rng(self.seed)
+
         self.weights = np.ones(self.k) / self.k
-        
-        idx = np.random.choice(n_samples, self.k, replace=False)
+
+        idx = rng.choice(n_samples, self.k, replace=False)
         self.means = X_arr[idx].copy()
         
         self.covariances = np.array([np.eye(n_features) for _ in range(self.k)])
@@ -67,7 +68,7 @@ class GMM:
                 # Handle collapsing components
                 if N_k[j] < 1e-8:
                     self.weights[j] = 1.0 / self.k
-                    self.means[j] = X_arr[np.random.choice(n_samples)]
+                    self.means[j] = X_arr[int(rng.integers(0, n_samples))]
                     self.covariances[j] = np.eye(n_features)
                     continue
                     

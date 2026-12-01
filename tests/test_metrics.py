@@ -1,6 +1,5 @@
 import numpy as np
-import pytest
-from mymllib.metrics.scores import mse, rmse, mae, r2, accuracy, precision, recall, f1, confusion, roc_curve, auc, roc_auc_score, wcss, silhouette
+from mymllib.metrics.scores import mse, rmse, mae, r2, accuracy, precision, recall, f1, confusion, roc_curve, roc_auc_score, wcss, silhouette
 
 def test_regression_metrics():
     y = np.array([1.0, 2.0, 3.0])

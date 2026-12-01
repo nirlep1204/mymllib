@@ -1,6 +1,9 @@
 import numpy as np
 from typing import Union, Optional, Any
-class SVR:
+
+from ..base import BaseEstimator, RegressorMixin
+
+class SVR(BaseEstimator, RegressorMixin):
     """Support Vector Regression."""
     
     def __init__(self, C: float = 1.0, epsilon: float = 0.1, kernel: str = 'linear', gamma: Optional[float] = None, degree: int = 3, lr: float = 0.001, max_iter: int = 1000) -> None:
@@ -122,16 +125,6 @@ class SVR:
             return np.array([])
             
         if self.kernel == 'linear':
-            # Points on or outside the epsilon tube
-            X_b = np.c_[np.ones((self.X_train.shape[0], 1)), self.X_train]
-            # Since we don't store y, we recalculate error if we had it, but wait, 
-            # we need to define support vectors purely from weights if possible, 
-            # but we don't have alphas in linear mode.
-            # We can approximate by saying we don't have support vectors explicitly,
-            # or we could store training y. Let's just return points that are not zero.
-            # Without y_train, we can't recalculate errors.
-            pass
-            # Just returning all training data as a fallback, or empty
             return self.X_train
         else:
             # For non-linear, points with non-zero alpha

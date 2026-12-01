@@ -1,7 +1,10 @@
 import numpy as np
 from typing import Union, Optional, Any
 
-class Linear:
+from ..base import BaseEstimator, RegressorMixin
+
+
+class Linear(BaseEstimator, RegressorMixin):
     def __init__(self, method: str = "gd", lr: float = 0.01, max_iter: int = 1000, batch_size: Optional[int] = None, reg: Optional[str] = None, alpha: float = 0.0, seed: Optional[int] = None) -> None:
         """Initialize Linear Regression.
         
@@ -55,10 +58,12 @@ class Linear:
         X_b = np.c_[np.ones((m, 1)), X]
 
         if self.method in ("normal", "closed", "exact"):
+            if self.reg == "l1":
+                raise ValueError("L1 regularization has no closed-form normal equation; use method='gd'.")
             if self.reg == "l2":
-                I = np.eye(n + 1)
-                I[0, 0] = 0
-                self.weights = np.linalg.pinv(X_b.T @ X_b + self.alpha * I) @ X_b.T @ y
+                eye = np.eye(n + 1)
+                eye[0, 0] = 0
+                self.weights = np.linalg.pinv(X_b.T @ X_b + self.alpha * eye) @ X_b.T @ y
             else:
                 self.weights = np.linalg.pinv(X_b.T @ X_b) @ X_b.T @ y
             
@@ -137,3 +142,85 @@ class Linear:
         preds = self.predict(X)
         m = len(y)
         return (1 / (2 * m)) * np.sum((preds - y) ** 2)
+
+
+class ElasticNet(BaseEstimator, RegressorMixin):
+    """Linear Regression with combined L1 (Lasso) and L2 (Ridge) regularization."""
+
+    def __init__(
+        self,
+        lr: float = 0.01,
+        max_iter: int = 1000,
+        alpha: float = 1.0,
+        l1_ratio: float = 0.5,
+        batch_size: Optional[int] = None,
+        seed: Optional[int] = None,
+    ) -> None:
+        if not 0.0 <= l1_ratio <= 1.0:
+            raise ValueError(f"l1_ratio must be in [0, 1], got {l1_ratio}.")
+        self.lr = float(lr)
+        self.max_iter = int(max_iter)
+        self.alpha = float(alpha)
+        self.l1_ratio = float(l1_ratio)
+        self.batch_size = int(batch_size) if batch_size is not None else None
+        self.seed = int(seed) if seed is not None else None
+        self.weights: Optional[np.ndarray] = None
+        self.losses: list = []
+
+    @property
+    def w(self) -> Optional[np.ndarray]:
+        return None if self.weights is None else self.weights[1:]
+
+    @property
+    def b(self) -> Optional[float]:
+        return None if self.weights is None else float(self.weights[0])
+
+    def fit(self, X: Union[np.ndarray, Any], y: Union[np.ndarray, Any]) -> "ElasticNet":
+        """Fit ElasticNet regression using mini-batch or batch gradient descent."""
+        X_arr = np.asarray(X, dtype=float)
+        y_arr = np.asarray(y, dtype=float)
+        if X_arr.ndim == 1:
+            X_arr = X_arr.reshape(-1, 1)
+        if y_arr.ndim > 1:
+            y_arr = y_arr.squeeze()
+        if X_arr.shape[0] != y_arr.shape[0]:
+            raise ValueError("X and y must have the same number of rows.")
+
+        m, n = X_arr.shape
+        X_b = np.c_[np.ones((m, 1)), X_arr]
+        self.weights = np.zeros(n + 1)
+        self.losses = [float((1 / (2 * m)) * np.sum((X_b @ self.weights - y_arr) ** 2))]
+
+        rng = np.random.default_rng(self.seed)
+        b_size = m if (self.batch_size is None or self.batch_size >= m) else max(1, self.batch_size)
+
+        for _ in range(self.max_iter):
+            if b_size < m:
+                indices = rng.permutation(m)
+                X_cur, y_cur = X_b[indices], y_arr[indices]
+            else:
+                X_cur, y_cur = X_b, y_arr
+
+            for start in range(0, m, b_size):
+                end = min(start + b_size, m)
+                X_batch, y_batch = X_cur[start:end], y_cur[start:end]
+                k = end - start
+                grad = (1 / k) * (X_batch.T @ (X_batch @ self.weights - y_batch))
+                l1_grad = self.alpha * self.l1_ratio * np.sign(self.weights)
+                l2_grad = self.alpha * (1.0 - self.l1_ratio) * self.weights
+                reg_grad = (l1_grad + l2_grad) / k
+                reg_grad[0] = 0.0
+                self.weights -= self.lr * (grad + reg_grad)
+
+            self.losses.append(float((1 / (2 * m)) * np.sum((X_b @ self.weights - y_arr) ** 2)))
+        return self
+
+    def predict(self, X: Union[np.ndarray, Any]) -> np.ndarray:
+        """Predict target values."""
+        if self.weights is None:
+            raise ValueError("Model has not been fitted yet. Call .fit() first.")
+        X_arr = np.asarray(X, dtype=float)
+        if X_arr.ndim == 1:
+            X_arr = X_arr.reshape(-1, 1)
+        return np.c_[np.ones((X_arr.shape[0], 1)), X_arr] @ self.weights
+

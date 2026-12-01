@@ -1,11 +1,14 @@
 import numpy as np
 from typing import Union, Optional, Any
+
+from ..base import BaseEstimator, ClassifierMixin
+
 def _softmax(z):
     """Compute softmax values for each sets of scores in z."""
     exp_z = np.exp(z - np.max(z, axis=1, keepdims=True))
     return exp_z / np.sum(exp_z, axis=1, keepdims=True)
 
-class Softmax:
+class Softmax(BaseEstimator, ClassifierMixin):
     def __init__(self, lr: float = 0.01, max_iter: int = 1000, batch_size: Optional[int] = None, seed: Optional[int] = None) -> None:
         """Initialize the Softmax model.
         

@@ -4,7 +4,7 @@ import pandas as pd
 from ..metrics.scores import accuracy, r2
 
 
-from typing import Any, Iterator, Tuple, Optional, Callable, Union
+from typing import Any, Iterator, Tuple, Optional, Callable
 
 def _to_numpy(a: Any) -> np.ndarray:
     if isinstance(a, (pd.DataFrame, pd.Series)):
@@ -169,11 +169,22 @@ def cross_validate(model: Any, X: Any, y: Any, cv: Any = 5, folds: Optional[int]
 
     X_arr = _to_numpy(X)
     y_arr = _to_numpy(y).ravel()
-    n_samples = len(y_arr)
 
-    # Detect classification vs regression
+    # Detect classification vs regression cleanly (respect model hint first)
     unique_vals = np.unique(y_arr)
-    is_classification = len(unique_vals) <= 20 and not np.issubdtype(y_arr.dtype, np.floating)
+    target_step = model.steps[-1][1] if hasattr(model, "steps") and model.steps else model
+    model_task = getattr(target_step, "task", None)
+    if model_task == "classify" or (
+        hasattr(target_step, "predict_proba") and type(target_step).__name__ != "GMM" and model_task != "regress"
+    ):
+        is_classification = True
+    elif model_task == "regress" or type(target_step).__name__ in ("Linear", "ElasticNet", "SVR"):
+        is_classification = False
+    else:
+        is_whole_numbers = np.issubdtype(y_arr.dtype, np.number) and np.all(np.mod(unique_vals, 1) == 0)
+        is_classification = len(unique_vals) <= 20 and (
+            not np.issubdtype(y_arr.dtype, np.floating) or bool(is_whole_numbers)
+        )
 
     if metric is None:
         metric = accuracy if is_classification else r2

@@ -1,5 +1,16 @@
-from .layers import Dense
-from .optimizers import SGD, Momentum, RMSProp, Adam
+from .layers import BatchNorm, Dense, Dropout, Layer
 from .network import Network
+from .optimizers import SGD, Adam, AdamW, Momentum, RMSProp
 
-__all__ = ['Dense', 'SGD', 'Momentum', 'RMSProp', 'Adam', 'Network']
+__all__ = [
+    "Layer",
+    "Dense",
+    "Dropout",
+    "BatchNorm",
+    "SGD",
+    "Momentum",
+    "RMSProp",
+    "Adam",
+    "AdamW",
+    "Network",
+]

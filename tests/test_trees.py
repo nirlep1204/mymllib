@@ -1,6 +1,4 @@
-import pytest
 import numpy as np
-import pandas as pd
 from mymllib.trees.tree import Tree
 from mymllib.trees.forest import Forest
 from mymllib.trees.bag import Bag

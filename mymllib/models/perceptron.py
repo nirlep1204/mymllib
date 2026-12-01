@@ -1,8 +1,10 @@
 import numpy as np
 import pandas as pd
-from typing import Union, Any
+from typing import Union, Any, List
 
-class Perceptron:
+from ..base import BaseEstimator, ClassifierMixin
+
+class Perceptron(BaseEstimator, ClassifierMixin):
     """Classical single-layer Rosenblatt Perceptron for binary classification."""
     
     def __init__(self, lr: float = 0.01, max_iter: int = 1000) -> None:

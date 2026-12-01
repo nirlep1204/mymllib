@@ -1,6 +1,4 @@
-import pytest
 import numpy as np
-import pandas as pd
 from mymllib.reduce.factor import Factor
 from mymllib.reduce.ica import ICA
 from mymllib.reduce.pca import PCA

@@ -1,8 +1,10 @@
 import numpy as np
 import pandas as pd
-from typing import Optional, Any, Union
+from typing import Optional, Union
 
-class PCA:
+from ..base import BaseEstimator
+
+class PCA(BaseEstimator):
     """Principal Component Analysis."""
     
     def __init__(self, n_components: int = 2) -> None:

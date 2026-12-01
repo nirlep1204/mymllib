@@ -1,7 +1,9 @@
 import numpy as np
-from typing import Union, Optional, Any, List
+from typing import Union, Any
 
-class GDA:
+from ..base import BaseEstimator, ClassifierMixin
+
+class GDA(BaseEstimator, ClassifierMixin):
     def __init__(self, shared_cov: bool = True) -> None:
         """Gaussian Discriminant Analysis."""
         self.shared_cov = shared_cov
@@ -15,7 +17,6 @@ class GDA:
             raise ValueError("X and y must have the same number of rows.")
             
         self.classes = np.unique(y)
-        n_classes = len(self.classes)
         m, n = X.shape
         
         self.priors = {}

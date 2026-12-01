@@ -1,6 +1,4 @@
-import pytest
 import numpy as np
-import pandas as pd
 from mymllib.cluster.kmeans import KMeans
 from mymllib.cluster.gmm import GMM
 from mymllib.cluster.hierarchical import Hierarchical

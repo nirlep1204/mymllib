@@ -1,6 +1,4 @@
-import pytest
 import numpy as np
-import pandas as pd
 
 from mymllib.models.gda import GDA
 from mymllib.models.glm import GLM

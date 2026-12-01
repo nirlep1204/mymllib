@@ -2,6 +2,8 @@ import numpy as np
 import pandas as pd
 from typing import Union, Any
 
+from ..base import BaseEstimator, ClassifierMixin
+
 
 def _to_numpy(X):
     """Convert input to numpy array."""
@@ -18,7 +20,7 @@ def _log_to_prob(log_posteriors):
     return exp_prob / np.sum(exp_prob, axis=1, keepdims=True)
 
 
-class GaussianNB:
+class GaussianNB(BaseEstimator, ClassifierMixin):
     def fit(self, X: Union[np.ndarray, Any], y: Union[np.ndarray, Any]) -> "GaussianNB":
         """Fit Gaussian Naive Bayes model."""
         X = _to_numpy(X)
@@ -66,7 +68,7 @@ class GaussianNB:
         return _log_to_prob(log_posteriors)
 
 
-class MultinomialNB:
+class MultinomialNB(BaseEstimator, ClassifierMixin):
     def __init__(self, alpha: float = 1.0) -> None:
         self.alpha = alpha
 
@@ -113,7 +115,7 @@ class MultinomialNB:
         return _log_to_prob(log_posteriors)
 
 
-class BernoulliNB:
+class BernoulliNB(BaseEstimator, ClassifierMixin):
     def __init__(self, alpha: float = 1.0) -> None:
         self.alpha = alpha
 

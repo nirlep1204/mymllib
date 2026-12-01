@@ -1,6 +1,5 @@
 import numpy as np
 import pandas as pd
-import pytest
 from mymllib.data.preprocess import Scaler, Normalizer, Encoder, LabelEncoder, split, xy
 
 def test_scaler():

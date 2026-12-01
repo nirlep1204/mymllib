@@ -53,15 +53,46 @@ _HELP = {
             "inverse(y_encoded)": "Transform integer labels back to original class names."
         }
     },
-    "split": {
-        "syntax": "ml.split(X, y, test=0.2, seed=None)",
-        "description": "Split features X and target y into random train and test subsets",
+    "simpleimputer": {
+        "syntax": "ml.SimpleImputer(strategy='mean', fill_value=None)",
+        "description": "Impute missing (NaN/None) values per feature column",
         "category": "Preprocessing",
-        "example": "X_train, X_test, y_train, y_test = ml.split(X, y, test=0.25, seed=42)",
+        "example": "imp = ml.SimpleImputer(strategy='median')\nX_train = imp.fit_transform(X_train)\nX_test = imp.transform(X_test)",
+        "params": {
+            "strategy": "Options: 'mean' | 'median' | 'most_frequent' | 'constant' [default: 'mean']",
+            "fill_value": "Any scalar replacement used when strategy='constant' [default: None]"
+        },
+        "methods": {
+            "fit(X)": "Learn fill statistics per column from X.",
+            "transform(X)": "Replace missing values with learned statistics.",
+            "fit_transform(X)": "Fit to X and return imputed data."
+        }
+    },
+    "ordinalencoder": {
+        "syntax": "ml.OrdinalEncoder(handle_unknown='error', unknown_value=-1)",
+        "description": "Encode categorical feature columns into integer codes [0, ..., K-1]",
+        "category": "Preprocessing",
+        "example": "enc = ml.OrdinalEncoder(handle_unknown='use_encoded_value', unknown_value=-1)\nX_enc = enc.fit_transform(X_cat)",
+        "params": {
+            "handle_unknown": "Options: 'error' | 'use_encoded_value' [default: 'error']",
+            "unknown_value": "int used when handle_unknown='use_encoded_value' [default: -1]"
+        },
+        "methods": {
+            "fit(X)": "Discover sorted categories per column.",
+            "transform(X)": "Map categories to integer codes."
+        }
+    },
+    "split": {
+        "syntax": "ml.split(X, y, test=0.2, test_size=None, stratify=None, seed=None)",
+        "description": "Split features X and target y into random (or stratified) train and test subsets",
+        "category": "Preprocessing",
+        "example": "X_train, X_test, y_train, y_test = ml.split(X, y, test_size=0.25, stratify=y, seed=42)",
         "params": {
             "X": "DataFrame or 2D array of shape (n_samples, n_features)",
             "y": "Series or 1D array of shape (n_samples,)",
-            "test": "float in range (0.0, 1.0) (e.g. 0.2, 0.25, 0.33) [default: 0.2] - Fraction of data for test set",
+            "test": "float in (0.0, 1.0) [default: 0.2] - Fraction of data for test set",
+            "test_size": "Optional float alias for test (takes precedence when provided) [default: None]",
+            "stratify": "Optional label array to preserve class proportions in train/test splits [default: None]",
             "seed": "int >= 0 or None [default: None] - Random seed for reproducible shuffling"
         }
     },
@@ -191,35 +222,60 @@ _HELP = {
             "predict(X)": "Predict class labels using maximum discriminant score."
         }
     },
-    "knn": {
-        "syntax": "ml.KNN(k=5, task='classify')",
-        "description": "K-Nearest Neighbors for classification (majority voting) or regression (mean value)",
+    "elasticnet": {
+        "syntax": "ml.ElasticNet(lr=0.01, max_iter=1000, alpha=1.0, l1_ratio=0.5, batch_size=None, seed=None)",
+        "description": "Linear Regression combining L1 (Lasso) and L2 (Ridge) regularization",
         "category": "Supervised Models",
-        "example": "# Classification:\nknn = ml.KNN(k=5, task='classify')\nknn.fit(X_train, y_train)\npreds = knn.predict(X_test)\n\n# Regression:\nknn_reg = ml.KNN(k=3, task='regress')\nknn_reg.fit(X_train, y_train)",
+        "example": "model = ml.ElasticNet(alpha=0.1, l1_ratio=0.5, lr=0.01, max_iter=1000)\nmodel.fit(X_train, y_train)\npreds = model.predict(X_test)",
         "params": {
-            "k": "int >= 1 (e.g. 1, 3, 5, 7, 11) [default: 5] - Number of nearest neighbors to query",
-            "task": "Options: 'classify' (majority vote) | 'regress' (average value) [default: 'classify']"
+            "lr": "float > 0.0 [default: 0.01] - Gradient descent learning rate",
+            "max_iter": "int >= 1 [default: 1000] - Number of gradient descent iterations",
+            "alpha": "float >= 0.0 [default: 1.0] - Overall regularization multiplier",
+            "l1_ratio": "float in [0.0, 1.0] [default: 0.5] - Mix of L1 vs L2 penalty (1.0=L1, 0.0=L2)",
+            "batch_size": "int or None [default: None] - Mini-batch size (None for full batch)",
+            "seed": "int or None [default: None] - Random seed for mini-batch shuffling"
+        },
+        "methods": {
+            "fit(X, y)": "Fit ElasticNet regression weights.",
+            "predict(X)": "Predict continuous targets.",
+            "score(X, y)": "Return R^2 score."
+        }
+    },
+    "knn": {
+        "syntax": "ml.KNN(k=5, task='classify', weights='uniform')",
+        "description": "K-Nearest Neighbors for classification or regression with uniform/distance weighting",
+        "category": "Supervised Models",
+        "example": "knn = ml.KNN(k=5, task='classify', weights='distance')\nknn.fit(X_train, y_train)\npreds = knn.predict(X_test)",
+        "params": {
+            "k": "int >= 1 [default: 5] - Number of nearest neighbors to query",
+            "task": "Options: 'classify' | 'regress' [default: 'classify']",
+            "weights": "Options: 'uniform' | 'distance' (1/d weighting) [default: 'uniform']"
         },
         "methods": {
             "fit(X, y)": "Store training instances for nearest neighbor search.",
-            "predict(X)": "Predict labels or values for query samples."
+            "predict(X)": "Predict labels or values for query samples.",
+            "score(X, y)": "Return accuracy or R^2."
         }
     },
     "svm": {
-        "syntax": "ml.SVM(C=1.0, kernel='linear', gamma=1.0, degree=3, max_iter=100)",
-        "description": "Support Vector Machine classifier with Sequential Minimal Optimization (SMO)",
+        "syntax": "ml.SVM(C=1.0, kernel='linear', gamma=None, degree=3, tol=1e-3, max_iter=1000, seed=None)",
+        "description": "Support Vector Machine (cached SMO) supporting binary and One-vs-Rest multiclass classification",
         "category": "Supervised Models",
         "example": "model = ml.SVM(C=1.0, kernel='rbf', gamma=0.5)\nmodel.fit(X_train, y_train)\npreds = model.predict(X_test)",
         "params": {
-            "C": "float > 0.0 (e.g. 0.1, 1.0, 10.0) [default: 1.0] - Regularization parameter / slack penalty",
-            "kernel": "Options: 'linear' | 'rbf' (Gaussian kernel) | 'poly' (Polynomial kernel) [default: 'linear']",
-            "gamma": "float > 0.0 (e.g. 0.1, 0.5, 1.0) [default: 1.0] - Kernel coefficient for 'rbf' and 'poly'",
-            "degree": "int >= 1 (e.g. 2, 3, 4) [default: 3] - Degree of the polynomial kernel function",
-            "max_iter": "int >= 1 [default: 100] - Maximum SMO optimization passes without alpha changes"
+            "C": "float > 0.0 [default: 1.0] - Regularization / slack penalty",
+            "kernel": "Options: 'linear' | 'rbf' | 'poly' [default: 'linear']",
+            "gamma": "float > 0.0 or None (defaults to 1/n_features) [default: None]",
+            "degree": "int >= 1 [default: 3] - Degree for 'poly' kernel",
+            "tol": "float > 0.0 [default: 1e-3] - KKT / convergence tolerance",
+            "max_iter": "int >= 1 [default: 1000] - Maximum SMO passes without alpha changes",
+            "seed": "int or None [default: None] - Random seed for tie-breaking"
         },
         "methods": {
-            "fit(X, y)": "Train SVM dual multipliers (alphas) and intercept.",
-            "predict(X)": "Predict class labels for samples in X."
+            "fit(X, y)": "Fit binary or One-vs-Rest multiclass SVM.",
+            "predict(X)": "Predict class labels for samples in X.",
+            "decision_function(X)": "Return raw signed margins.",
+            "score(X, y)": "Return classification accuracy."
         }
     },
     "svr": {
@@ -369,26 +425,43 @@ _HELP = {
     },
 
     # Trees & Ensembles
-    "tree": {
-        "syntax": "ml.Tree(task='classify', max_depth=10, min_samples_split=2, max_features=None, seed=None)",
-        "description": "Decision Tree (CART algorithm) for classification (Gini) or regression (Variance)",
-        "category": "Trees & Ensembles",
-        "example": "# Classification:\ntree = ml.Tree(task='classify', max_depth=5)\ntree.fit(X, y)\npreds = tree.predict(X)\n\n# Regression:\ntree_reg = ml.Tree(task='regress', max_depth=4)\ntree_reg.fit(X, y)",
+    "dbscan": {
+        "syntax": "ml.DBSCAN(eps=0.5, min_samples=5)",
+        "description": "Density-Based Spatial Clustering of Applications with Noise (noise labeled -1)",
+        "category": "Unsupervised Models",
+        "example": "db = ml.DBSCAN(eps=0.5, min_samples=5)\nlabels = db.fit_predict(X)",
         "params": {
-            "task": "Options: 'classify' (Gini impurity) | 'regress' (Variance reduction) [default: 'classify']",
-            "max_depth": "int >= 1 (e.g. 3, 5, 10) [default: 10] - Maximum depth of the decision tree",
-            "min_samples_split": "int >= 2 [default: 2] - Minimum number of samples required to split an internal node",
-            "max_features": "Options: None (all features) | 'sqrt' | 'log2' | int >= 1 [default: None] - Number of features to consider per split",
-            "seed": "int >= 0 or None [default: None] - Random seed for feature sampling"
+            "eps": "float > 0.0 [default: 0.5] - Maximum neighborhood radius",
+            "min_samples": "int >= 1 [default: 5] - Minimum neighbors to form a core point"
+        },
+        "methods": {
+            "fit(X)": "Discover density-based clusters and core samples.",
+            "fit_predict(X)": "Fit DBSCAN and return cluster labels (-1 = noise)."
+        }
+    },
+    "tree": {
+        "syntax": "ml.Tree(task='classify', max_depth=10, min_samples_split=2, min_impurity_decrease=1e-7, max_features=None, criterion='gini', seed=None)",
+        "description": "Decision Tree (CART) with fast O(N log N) sorted splits supporting Gini, Entropy, and Variance",
+        "category": "Trees & Ensembles",
+        "example": "tree = ml.Tree(task='classify', criterion='entropy', max_depth=5)\ntree.fit(X_train, y_train)\npreds = tree.predict(X_test)",
+        "params": {
+            "task": "Options: 'classify' | 'regress' [default: 'classify']",
+            "max_depth": "int >= 1 [default: 10] - Maximum depth of the decision tree",
+            "min_samples_split": "int >= 2 [default: 2] - Minimum samples required to split an internal node",
+            "min_impurity_decrease": "float >= 0.0 [default: 1e-7] - Minimum impurity gain required to split",
+            "max_features": "Options: None | 'sqrt' | 'log2' | float | int [default: None]",
+            "criterion": "Options: 'gini' | 'entropy' (classification) [default: 'gini']",
+            "seed": "int or None [default: None] - Random seed for feature sampling"
         },
         "methods": {
             "fit(X, y)": "Build decision tree recursively from training data.",
             "predict(X)": "Predict class or value for samples in X.",
-            "predict_proba(X)": "Predict class probabilities (classification only)."
+            "predict_proba(X)": "Predict class probabilities (classification only).",
+            "score(X, y)": "Return accuracy or R^2."
         }
     },
     "forest": {
-        "syntax": "ml.Forest(n_trees=100, task='classify', max_depth=10, min_samples_split=2, max_features='sqrt', seed=None)",
+        "syntax": "ml.Forest(n_trees=100, task='classify', max_depth=10, min_samples_split=2, max_features='sqrt', criterion='gini', seed=None)",
         "description": "Random Forest ensemble combining bootstrap aggregation and feature subspace sampling",
         "category": "Trees & Ensembles",
         "example": "rf = ml.Forest(n_trees=50, task='classify', seed=42)\nrf.fit(X_train, y_train)\npreds = rf.predict(X_test)\nprobs = rf.predict_proba(X_test)",
@@ -619,34 +692,85 @@ _HELP = {
             "pred": "1D array of predicted class labels"
         }
     },
+    "dropout": {
+        "syntax": "ml.Dropout(p=0.5, seed=None)",
+        "description": "Inverted dropout regularization layer (active in train mode, identity in eval mode)",
+        "category": "Neural Networks",
+        "example": "net = ml.Network([\n    ml.Dense(10, 32, activation='relu'),\n    ml.Dropout(p=0.2),\n    ml.Dense(32, 2, activation='softmax')\n])",
+        "params": {
+            "p": "float in [0.0, 1.0) [default: 0.5] - Fraction of units to drop during training",
+            "seed": "int or None [default: None]"
+        }
+    },
+    "batchnorm": {
+        "syntax": "ml.BatchNorm(num_features, eps=1e-5, momentum=0.9)",
+        "description": "1D Batch Normalization layer with learnable scale/shift and running mean/variance",
+        "category": "Neural Networks",
+        "example": "net = ml.Network([\n    ml.Dense(10, 32, activation='linear'),\n    ml.BatchNorm(32),\n    ml.Dense(32, 2, activation='softmax')\n])",
+        "params": {
+            "num_features": "int - Number of input feature channels",
+            "eps": "float > 0 [default: 1e-5] - Numerical stability epsilon",
+            "momentum": "float in [0, 1] [default: 0.9] - Running stats momentum"
+        }
+    },
+    "adamw": {
+        "syntax": "ml.AdamW(lr=0.001, beta1=0.9, beta2=0.999, eps=1e-8, weight_decay=0.01)",
+        "description": "AdamW optimizer with decoupled L2 weight decay",
+        "category": "Neural Networks",
+        "example": "opt = ml.AdamW(lr=0.001, weight_decay=0.01)\nnet.fit(X, y, optimizer=opt, epochs=50)",
+        "params": {
+            "lr": "float > 0.0 [default: 0.001]",
+            "beta1": "float in [0.0, 1.0) [default: 0.9]",
+            "beta2": "float in [0.0, 1.0) [default: 0.999]",
+            "eps": "float > 0 [default: 1e-8]",
+            "weight_decay": "float >= 0.0 [default: 0.01] - Decoupled weight decay coefficient"
+        }
+    },
     "precision": {
-        "syntax": "ml.precision(y, pred)",
-        "description": "Precision score: TP / (TP + FP)",
+        "syntax": "ml.precision(y, pred, average='macro', pos_label=1)",
+        "description": "Precision score ('binary', 'macro', 'micro', or 'weighted')",
         "category": "Metrics",
-        "example": "prec = ml.precision(y_true, y_pred)",
+        "example": "prec = ml.precision(y_true, y_pred, average='weighted')",
         "params": {
             "y": "1D array of true labels",
-            "pred": "1D array of predicted labels"
+            "pred": "1D array of predicted labels",
+            "average": "Options: 'binary' | 'macro' | 'micro' | 'weighted' [default: 'macro']",
+            "pos_label": "Positive class label when average='binary' [default: 1]"
         }
     },
     "recall": {
-        "syntax": "ml.recall(y, pred)",
-        "description": "Recall score (Sensitivity): TP / (TP + FN)",
+        "syntax": "ml.recall(y, pred, average='macro', pos_label=1)",
+        "description": "Recall score ('binary', 'macro', 'micro', or 'weighted')",
         "category": "Metrics",
-        "example": "rec = ml.recall(y_true, y_pred)",
+        "example": "rec = ml.recall(y_true, y_pred, average='weighted')",
         "params": {
             "y": "1D array of true labels",
-            "pred": "1D array of predicted labels"
+            "pred": "1D array of predicted labels",
+            "average": "Options: 'binary' | 'macro' | 'micro' | 'weighted' [default: 'macro']",
+            "pos_label": "Positive class label when average='binary' [default: 1]"
         }
     },
     "f1": {
-        "syntax": "ml.f1(y, pred)",
-        "description": "F1 Score: Harmonic mean of precision and recall: 2 * (P * R) / (P + R)",
+        "syntax": "ml.f1(y, pred, average='macro', pos_label=1)",
+        "description": "F1 Score ('binary', 'macro', 'micro', or 'weighted')",
         "category": "Metrics",
-        "example": "f1_score = ml.f1(y_true, y_pred)",
+        "example": "f1_score = ml.f1(y_true, y_pred, average='weighted')",
         "params": {
             "y": "1D array of true labels",
-            "pred": "1D array of predicted labels"
+            "pred": "1D array of predicted labels",
+            "average": "Options: 'binary' | 'macro' | 'micro' | 'weighted' [default: 'macro']",
+            "pos_label": "Positive class label when average='binary' [default: 1]"
+        }
+    },
+    "log_loss": {
+        "syntax": "ml.log_loss(y_true, y_prob, eps=1e-15)",
+        "description": "Cross-entropy (log) loss for binary or multiclass predicted probabilities",
+        "category": "Metrics",
+        "example": "loss = ml.log_loss(y_test, model.predict_proba(X_test))",
+        "params": {
+            "y_true": "True class labels",
+            "y_prob": "Predicted probabilities (1D for binary or 2D for multiclass)",
+            "eps": "float [default: 1e-15] - Clipping epsilon to avoid log(0)"
         }
     },
     "confusion": {
@@ -991,7 +1115,40 @@ _HELP = {
         }
     },
 
-    # Help
+    # Help & Pipelines / Persistence
+    "pipeline": {
+        "syntax": "ml.Pipeline(steps)",
+        "description": "Chain preprocessing transformers and a final estimator cleanly (prevents CV data leakage)",
+        "category": "Validation",
+        "example": "pipe = ml.Pipeline([('imputer', ml.SimpleImputer()), ('scaler', ml.Scaler()), ('svm', ml.SVM())])\nml.GridSearchCV(pipe, {'svm__C': [0.1, 1.0]}, cv=5).fit(X, y)",
+        "params": {
+            "steps": "list of (name, estimator) tuples where intermediate steps have .transform()"
+        },
+        "methods": {
+            "fit(X, y)": "Fit transformers sequentially and fit the final estimator.",
+            "predict(X)": "Transform X through intermediate steps and predict.",
+            "set_params(...)": "Set nested parameters using 'step__param' syntax."
+        }
+    },
+    "save": {
+        "syntax": "ml.save(model, path)",
+        "description": "Save any fitted mymllib model, scaler, Network, or Pipeline to disk",
+        "category": "Help",
+        "example": "ml.save(model, 'artifacts/model.pkl')",
+        "params": {
+            "model": "Any fitted mymllib estimator, Pipeline, or transformer",
+            "path": "str or Path - Output file path"
+        }
+    },
+    "load": {
+        "syntax": "ml.load(path)",
+        "description": "Load a saved mymllib model or Pipeline from disk",
+        "category": "Help",
+        "example": "model = ml.load('artifacts/model.pkl')",
+        "params": {
+            "path": "str or Path - File path created by ml.save()"
+        }
+    },
     "help": {
         "syntax": "ml.help(name=None)",
         "description": "Show interactive help, allowed argument values/ranges, and raw code examples",

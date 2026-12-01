@@ -1,6 +1,5 @@
 import numpy as np
-import pytest
-from mymllib.validation.cv import KFold, StratifiedKFold, LeaveOneOut, ShuffleSplit, TimeSeriesSplit, cross_validate
+from mymllib.validation.cv import KFold, StratifiedKFold, cross_validate
 from mymllib.validation.search import GridSearchCV, RandomSearchCV
 
 class DummyModel:
@@ -75,5 +74,5 @@ def test_edge_case():
     y = np.array([0, 1, 0])
     
     kf = KFold(n_splits=3)
-    splits = list(kf.split(X))
+    splits = list(kf.split(X, y))
     assert len(splits) == 3

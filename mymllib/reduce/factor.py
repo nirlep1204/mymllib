@@ -1,8 +1,10 @@
 import numpy as np
 import pandas as pd
-from typing import Optional, Any, Union
+from typing import Union
 
-class Factor:
+from ..base import BaseEstimator
+
+class Factor(BaseEstimator):
     """Factor Analysis using EM algorithm."""
     
     def __init__(self, n_factors: int = 2, max_iter: int = 100, tol: float = 1e-6) -> None:

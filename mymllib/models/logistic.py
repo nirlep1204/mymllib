@@ -1,7 +1,9 @@
 import numpy as np
 from typing import Union, Optional, Any
 
-class Logistic:
+from ..base import BaseEstimator, ClassifierMixin
+
+class Logistic(BaseEstimator, ClassifierMixin):
     def __init__(self, lr: float = 0.01, max_iter: int = 1000, batch_size: Optional[int] = None, reg: Optional[str] = None, alpha: float = 0.0, seed: Optional[int] = None) -> None:
         """Initialize Logistic Regression.
         
